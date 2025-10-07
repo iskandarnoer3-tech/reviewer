@@ -1,0 +1,5 @@
+{
+  "name": "Article Reviewer",
+  "description": "Upload a scientific article as a .txt, .pdf, or .docx file, or paste the text directly to get an AI-powered review covering its summary, strengths, weaknesses, and suggestions for improvement.",
+  "requestFramePermissions": []
+}

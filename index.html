@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Scientific Article Reviewer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar for a more refined look */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9; /* slate-100 */
+        }
+        .dark ::-webkit-scrollbar-track {
+            background: #1e293b; /* slate-800 */
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; /* slate-300 */
+            border-radius: 10px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569; /* slate-600 */
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; /* slate-400 */
+        }
+        .dark ::-webkit-scrollbar-thumb:hover {
+            background: #64748b; /* slate-500 */
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        /* Styles for highlighted text */
+        mark {
+            background-color: #fef08a; /* yellow-200 */
+            padding: 0.1em 0.2em;
+            border-radius: 0.2em;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out;
+        }
+        .dark mark {
+            background-color: #a16207; /* yellow-700 */
+        }
+        /* Hover style */
+        mark.highlight-active {
+            background-color: #38bdf8; /* sky-400 */
+            color: #0c4a6e; /* sky-900 */
+        }
+        .dark mark.highlight-active {
+            background-color: #7dd3fc; /* sky-300 */
+            color: #082f49; /* sky-950 */
+        }
+        /* Selected (click) style */
+        mark.highlight-selected {
+            background-color: #2dd4bf; /* teal-400 */
+            color: #0f766e; /* teal-700 */
+        }
+        .dark mark.highlight-selected {
+            background-color: #5eead4; /* teal-300 */
+            color: #115e59; /* teal-800 */
+        }
+
+        /* Selected (click) style for review items */
+        .item-selected {
+            background-color: #f0fdfa; /* teal-50 */
+            border-left: 3px solid #14b8a6; /* teal-500 */
+        }
+        .dark .item-selected {
+            background-color: #0f766e; /* teal-700 */
+            border-left: 3px solid #5eead4; /* teal-300 */
+        }
+
+
+        /* Animation for scrolling to an item */
+        @keyframes flash-border-animation {
+            from {
+                box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.6); /* sky-400 */
+            }
+            to {
+                box-shadow: 0 0 0 3px rgba(56, 189, 248, 0);
+            }
+        }
+        .flash-highlight {
+            animation: flash-border-animation 1.2s ease-out;
+            border-radius: 4px;
+        }
+
+        /* Basic prose styles for better article readability */
+        .prose {
+            line-height: 1.6;
+        }
+        .prose p {
+            margin-bottom: 1em;
+        }
+
+        /* Styles for Article Edit Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(15, 23, 42, 0.7); /* slate-900/70 */
+            backdrop-filter: blur(4px);
+            z-index: 40;
+            animation: fadeIn 0.3s ease-out;
+        }
+        .modal-content {
+            position: fixed;
+            inset: 2rem; /* Reduced from 5% for a much larger modal */
+            background-color: white;
+            border-radius: 0.5rem; /* rounded-lg */
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: fadeIn 0.3s ease-out;
+        }
+        .dark .modal-content {
+            background-color: #1e293b; /* slate-800 */
+        }
+
+        /* Styles for Review Popover */
+        .review-popover {
+            position: absolute;
+            z-index: 30;
+            width: 720px; /* Increased from 550px */
+            max-width: calc(100vw - 2rem); /* Prevent viewport overflow */
+            background-color: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            border: 1px solid #e2e8f0; /* slate-200 */
+            animation: fadeIn 0.2s ease-out;
+        }
+        .dark .review-popover {
+            background-color: #1e293b; /* slate-800 */
+            border-color: #334155; /* slate-700 */
+        }
+        
+        /* Styles for Review Sidebar */
+        .sidebar-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(15, 23, 42, 0.7); /* slate-900/70 */
+            backdrop-filter: blur(4px);
+            z-index: 40;
+            transition: opacity 0.3s ease-in-out;
+        }
+        .review-sidebar {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 90%;
+            max-width: 500px;
+            background-color: white;
+            z-index: 50;
+            box-shadow: -10px 0 20px rgba(0,0,0,0.1);
+            transform: translateX(100%);
+            transition: transform 0.3s ease-in-out;
+        }
+        .dark .review-sidebar {
+             background-color: #1e293b; /* slate-800 */
+        }
+        .review-sidebar.open {
+            transform: translateX(0);
+        }
+
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.22.0",
+    "uuid": "https://aistudiocdn.com/uuid@^10.0.0",
+    "react-dom": "https://aistudiocdn.com/react-dom@^19.2.0"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200">
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+</body>
+</html>
